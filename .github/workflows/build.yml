@@ -20,12 +20,24 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Find pom.xml
+        id: find_pom
+        run: |
+          POM=$(find . -name pom.xml -not -path "./.git/*" | head -1)
+          if [ -z "$POM" ]; then
+            echo "ERROR: no pom.xml found anywhere in the repo"
+            find . -not -path "./.git*" | sort | head -100
+            exit 1
+          fi
+          echo "Building $POM"
+          echo "pom=$POM" >> "$GITHUB_OUTPUT"
+
       - name: Build with Maven
-        working-directory: plugin
-        run: mvn -B package
+        run: mvn -B -f "${{ steps.find_pom.outputs.pom }}" package
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
           name: VoidTierArsenal
-          path: plugin/target/VoidTierArsenal-1.2.0.jar
+          path: "**/target/VoidTierArsenal-*.jar"
+          if-no-files-found: error
